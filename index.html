@@ -1,0 +1,874 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stickman_4321</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #070911;
+      color: #f4f6fb;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    #bg-photo {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: 0;
+      opacity: 0.42;
+      filter: blur(4px);
+      transform: scale(1.04);
+      transition: opacity 0.4s ease;
+      pointer-events: none;
+    }
+
+    #bg-photo.active {
+      opacity: 0.42;
+    }
+
+    #bg-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    .vignette {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 50% 0%, rgba(239, 68, 68, 0.12), transparent 45%),
+        radial-gradient(circle at 80% 15%, rgba(34, 197, 94, 0.1), transparent 40%),
+        radial-gradient(circle at center, rgba(7, 9, 17, 0.15) 0%, rgba(7, 9, 17, 0.48) 100%);
+    }
+
+    #enter-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(7, 9, 17, 0.88);
+      backdrop-filter: blur(10px);
+      cursor: pointer;
+      transition: opacity 0.45s ease, visibility 0.45s ease;
+    }
+
+    #enter-screen.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .enter-text {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 15px;
+      letter-spacing: 0.14em;
+      color: #e6e9f2;
+      padding: 12px 22px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 10px;
+      background: rgba(18, 21, 33, 0.75);
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    #enter-screen:hover .enter-text {
+      transform: scale(1.03);
+      border-color: rgba(192, 132, 252, 0.55);
+    }
+
+    .audio-btn {
+      position: fixed;
+      top: 18px;
+      left: 18px;
+      z-index: 15;
+      width: 40px;
+      height: 40px;
+      border-radius: 11px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(16, 19, 30, 0.78);
+      backdrop-filter: blur(12px);
+      color: #f4f6fb;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: border-color 0.2s ease, transform 0.2s ease;
+    }
+
+    .audio-btn:hover {
+      border-color: rgba(192, 132, 252, 0.5);
+      transform: translateY(-1px);
+    }
+
+
+    .music-panel {
+      position: fixed;
+      top: 68px;
+      left: 18px;
+      z-index: 15;
+      width: 245px;
+      padding: 13px;
+      border: 1px solid rgba(255,255,255,.13);
+      border-radius: 15px;
+      background: rgba(16,19,30,.84);
+      backdrop-filter: blur(14px);
+      box-shadow: 0 14px 38px rgba(0,0,0,.35);
+      color: #f4f6fb;
+    }
+    .music-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      font-size: 12px;
+      letter-spacing: .04em;
+      color: #cbd5e1;
+    }
+    .music-controls { display: flex; gap: 7px; margin-bottom: 10px; }
+    .music-controls button, .music-track {
+      border: 1px solid rgba(255,255,255,.1);
+      background: rgba(255,255,255,.055);
+      color: #f4f6fb;
+      border-radius: 9px;
+      cursor: pointer;
+    }
+    .music-controls button {
+      flex: 1;
+      padding: 7px 0;
+      font-size: 13px;
+    }
+    .music-controls button:hover, .music-track:hover {
+      border-color: rgba(192,132,252,.5);
+      background: rgba(139,92,246,.14);
+    }
+    .music-tracklist {
+      display: grid;
+      gap: 5px;
+      max-height: 155px;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(167, 139, 250, .7) rgba(255, 255, 255, .035);
+      scrollbar-gutter: stable;
+    }
+    .music-tracklist::-webkit-scrollbar {
+      width: 7px;
+    }
+    .music-tracklist::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, .035);
+      border-radius: 10px;
+      margin: 3px;
+    }
+    .music-tracklist::-webkit-scrollbar-thumb {
+      background: linear-gradient(180deg, #a78bfa, #6d5bd0);
+      border: 1px solid rgba(255, 255, 255, .12);
+      border-radius: 10px;
+    }
+    .music-tracklist::-webkit-scrollbar-thumb:hover {
+      background: linear-gradient(180deg, #c4b5fd, #8b5cf6);
+    }
+    .music-track {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      padding: 8px 9px;
+      text-align: left;
+      font-size: 11px;
+    }
+    .music-track.active {
+      border-color: rgba(139,92,246,.65);
+      background: rgba(139,92,246,.2);
+      color: #ddd6fe;
+    }
+    .track-number { color: #94a3b8; font-family: 'JetBrains Mono', monospace; }
+    .music-status { font-size: 10px; color: #94a3b8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    @media (max-width: 480px) {
+      .music-panel { left: 12px; top: 64px; width: min(245px, calc(100vw - 24px)); }
+      .audio-btn { left: 12px; top: 12px; }
+    }
+
+    .stage {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      perspective: 1000px;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 410px;
+      padding: 34px 28px 26px;
+      border-radius: 22px;
+      background: rgba(15, 18, 29, 0.78);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), 0 0 42px rgba(139, 92, 246, 0.14);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      transform-style: preserve-3d;
+      transition: transform 0.14s ease-out;
+    }
+
+    .avatar-wrap {
+      width: 104px;
+      height: 104px;
+      border-radius: 50%;
+      padding: 3px;
+      background: linear-gradient(135deg, #ef4444, #c084fc, #38bdf8, #22c55e);
+      box-shadow: 0 0 26px rgba(168, 85, 247, 0.35);
+      margin-bottom: 16px;
+    }
+
+    .avatar {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      object-fit: cover;
+      display: block;
+      background: #0088db;
+    }
+
+    .nick {
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      font-size: 30px;
+      line-height: 1.15;
+      letter-spacing: 0.03em;
+      color: #f5eaff;
+      text-shadow: 0 0 12px rgba(192, 132, 252, 0.65), 0 0 24px rgba(139, 92, 246, 0.35);
+      margin-bottom: 8px;
+    }
+
+    .bio {
+      font-size: 14px;
+      color: #c9d0e2;
+      margin-bottom: 8px;
+    }
+
+    .location {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      color: #9aa3ba;
+      margin-bottom: 20px;
+    }
+
+    .links {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+
+    .link-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.04);
+      color: #eef1f8;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+      cursor: pointer;
+      transition: transform 0.18s ease, background 0.18s ease, border-color 0.18s ease;
+    }
+
+    .link-btn:hover {
+      transform: translateY(-2px) scale(1.05);
+      background: rgba(168, 85, 247, 0.16);
+      border-color: rgba(192, 132, 252, 0.5);
+    }
+
+    .views {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      color: #8f98b0;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      z-index: 40;
+      padding: 9px 16px;
+      border-radius: 10px;
+      background: rgba(20, 24, 38, 0.94);
+      border: 1px solid rgba(192, 132, 252, 0.45);
+      color: #f4f6fb;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      background: rgba(5, 6, 10, 0.78);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 340px;
+      background: #121624;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 20px;
+      padding: 22px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+    }
+
+    .modal-title {
+      font-weight: 600;
+      font-size: 16px;
+      margin-bottom: 4px;
+    }
+
+    .modal-sub {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      color: #9aa3ba;
+      margin-bottom: 14px;
+    }
+
+    .qr-box {
+      width: 210px;
+      height: 210px;
+      margin: 0 auto 14px;
+      border-radius: 16px;
+      background: #ffffff;
+      padding: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .qr-box canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+    }
+
+    .modal-btn {
+      padding: 9px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.06);
+      color: #f4f6fb;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .modal-btn.primary {
+      background: #7c3aed;
+      border-color: #8b5cf6;
+    }
+  </style>
+</head>
+<body>
+  <img id="bg-photo" alt="" />
+
+  <div id="enter-screen">
+    <div class="enter-text">[ click to enter ]</div>
+  </div>
+
+  <button class="audio-btn" id="audio-toggle" aria-label="Toggle sound" title="Звук">
+    <svg id="icon-sound-on" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+      <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+      <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+    </svg>
+    <svg id="icon-sound-off" style="display:none" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+      <line x1="23" y1="9" x2="17" y2="15"></line>
+      <line x1="17" y1="9" x2="23" y2="15"></line>
+    </svg>
+  </button>
+
+
+  <section class="music-panel" aria-label="Музыкальный плейлист">
+    <div class="music-head">
+      <span>♫ PLAYLIST</span>
+      <span class="music-status" id="music-status">Трек 1</span>
+    </div>
+    <div class="music-controls">
+      <button type="button" id="music-prev" title="Предыдущий трек">⏮</button>
+      <button type="button" id="music-play" title="Пауза / воспроизведение">▶</button>
+      <button type="button" id="music-next" title="Следующий трек">⏭</button>
+    </div>
+    <div class="music-tracklist" id="music-tracklist"></div>
+  </section>
+
+  <main class="stage">
+    <section class="card" id="profile-card">
+      <div class="avatar-wrap">
+        <img id="avatar-img" class="avatar" alt="Stickman_4321" />
+      </div>
+      <h1 class="nick">Stickman_4321</h1>
+      <p class="bio">Frontend Dev • CS 1.6 • Minecraft</p>
+      <div class="location">Самарканд</div>
+
+      <div class="links">
+        <a class="link-btn" href="https://youtube.com/@sticklegenda-k1l?si=J8DRuejctBwnAona" target="_blank" rel="noopener noreferrer" title="YouTube">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z"/>
+          </svg>
+        </a>
+
+        <button class="link-btn" id="tg-btn" type="button" title="Telegram QR">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M21.9 4.6c.2-.9-.7-1.7-1.6-1.3L2.8 10.1c-.9.4-.8 1.7.1 2l4.4 1.4 1.7 5.3c.3.9 1.4 1.1 2 .4l2.5-2.7 4.7 3.5c.7.5 1.7.1 1.9-.8L21.9 4.6zM8.6 13.1l9.5-6-7.7 7.3-.3 3.2-1.5-4.5z"/>
+          </svg>
+        </button>
+
+        <button class="link-btn" id="dc-btn" type="button" title="Скопировать Discord">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M20.3 4.4A19.8 19.8 0 0 0 15.4 2.9a13.7 13.7 0 0 0-.6 1.3 18.3 18.3 0 0 0-5.6 0 13.7 13.7 0 0 0-.6-1.3A19.8 19.8 0 0 0 3.7 4.4C.6 9.1-.2 13.7.2 18.2a20 20 0 0 0 6.1 3.1 14.8 14.8 0 0 0 1.3-2.1 12.8 12.8 0 0 1-2-.9l.5-.4a14.2 14.2 0 0 0 12.2 0l.5.4c-.7.4-1.3.7-2 .9.4.8.8 1.5 1.3 2.1a20 20 0 0 0 6.1-3.1c.5-5.2-.8-9.8-3.5-13.8zM8.2 15.4c-1.2 0-2.2-1.1-2.2-2.5s1-2.5 2.2-2.5 2.2 1.1 2.2 2.5-1 2.5-2.2 2.5zm7.6 0c-1.2 0-2.2-1.1-2.2-2.5s1-2.5 2.2-2.5 2.2 1.1 2.2 2.5-1 2.5-2.2 2.5z"/>
+          </svg>
+        </button>
+
+        <a class="link-btn" href="https://github.com/samirsimple" target="_blank" rel="noopener noreferrer" title="GitHub">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2.2c-3.3.7-4-1.6-4-1.6-.5-1.4-1.3-1.8-1.3-1.8-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1.1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-6 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.6 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.7-2.8 5.7-5.5 6 .4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .3z"/>
+          </svg>
+        </a>
+      </div>
+
+      <div class="views">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+          <circle cx="12" cy="12" r="3"></circle>
+        </svg>
+        <span id="view-count">149</span>
+      </div>
+    </section>
+  </main>
+
+  <div class="modal-backdrop" id="tg-modal">
+    <div class="modal-card">
+      <div class="modal-title">Telegram QR</div>
+      <div class="modal-sub">+998 90 657 10 33</div>
+      <div class="qr-box">
+        <canvas id="qr-canvas" width="200" height="200"></canvas>
+      </div>
+      <div class="modal-actions">
+        <button class="modal-btn primary" id="copy-phone-btn" type="button">Копировать номер</button>
+        <button class="modal-btn" id="close-modal-btn" type="button">Закрыть</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">Скопировано</div>
+
+  <script>
+    // =====================================================
+    // НАСТРОЙКИ: МУЗЫКА, АВАТАРКА И ФОН
+    // =====================================================
+    // Добавляй песни в этот список. Файлы MP3 положи рядом с index.html.
+    const MUSIC_PLAYLIST = [
+      { title: "Track 1", src: "song1.mp3" },
+      { title: "Track 2", src: "song2.mp3" },
+      { title: "Track 3", src: "song3.mp3" },
+      { title: "Track 4", src: "song4.mp3" },
+      { title: "Track 5", src: "song5.mp3" }
+    ];
+    const AVATAR_URL = "islands-200.webp"; // <-- Твоя аватарка
+    const BG_IMAGE_URL = "Праздничная зимняя дудл-сцена.png"; // Новогодний фон
+
+    const DISCORD_TAG = "Stickman_4321";
+    const TG_PHONE = "+998 90 657 10 33";
+
+    // --- ФОНОВАЯ КАРТИНКА (ЕСЛИ УКАЗАНА В BG_IMAGE_URL) ---
+    const bgPhotoEl = document.getElementById("bg-photo");
+    if (BG_IMAGE_URL && BG_IMAGE_URL.trim() !== "") {
+      bgPhotoEl.src = BG_IMAGE_URL.trim();
+      bgPhotoEl.onload = () => bgPhotoEl.classList.add("active");
+    }
+
+    // --- АВАТАРКА ---
+    const avatarEl = document.getElementById("avatar-img");
+    function createFallbackAvatar() {
+      const c = document.createElement("canvas");
+      c.width = 200;
+      c.height = 200;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#0088db";
+      ctx.fillRect(0, 0, 200, 200);
+
+      ctx.fillStyle = "#ffffff";
+      ctx.strokeStyle = "#111111";
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.ellipse(100, 122, 62, 52, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#111111";
+      ctx.beginPath();
+      ctx.arc(80, 114, 5, 0, Math.PI * 2);
+      ctx.arc(120, 114, 5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(100, 126, 22, 0.2, Math.PI - 0.2);
+      ctx.stroke();
+
+      ctx.fillStyle = "#d62828";
+      ctx.beginPath();
+      ctx.moveTo(56, 82);
+      ctx.lineTo(114, 24);
+      ctx.lineTo(148, 82);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#f4f6fb";
+      ctx.beginPath();
+      ctx.roundRect(50, 74, 102, 18, 9);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(152, 52, 11, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      return c.toDataURL("image/png");
+    }
+
+    avatarEl.src = AVATAR_URL;
+    avatarEl.onerror = () => {
+      avatarEl.onerror = null;
+      avatarEl.src = createFallbackAvatar();
+    };
+
+    // --- МУЗЫКА (MUSIC_URL + ФОЛБЭК-МЕЛОДИЯ) ---
+    const audioToggle = document.getElementById("audio-toggle");
+    const soundOnIcon = document.getElementById("icon-sound-on");
+    const soundOffIcon = document.getElementById("icon-sound-off");
+
+    let audioCtx = null;
+    let synthTimer = null;
+    let isMuted = false;
+    let usingFallbackSynth = false;
+
+    const bgAudio = new Audio();
+    bgAudio.loop = false;
+    bgAudio.volume = 0.55;
+
+    let currentTrack = 0;
+    let playlistStarted = false;
+    const trackListEl = document.getElementById("music-tracklist");
+    const musicStatusEl = document.getElementById("music-status");
+    const musicPlayBtn = document.getElementById("music-play");
+
+    function renderPlaylist() {
+      trackListEl.innerHTML = "";
+      MUSIC_PLAYLIST.forEach((track, index) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "music-track" + (index === currentTrack ? " active" : "");
+        button.innerHTML = `<span class="track-number">${String(index + 1).padStart(2, "0")}</span><span>${track.title}</span>`;
+        button.addEventListener("click", () => playTrack(index));
+        trackListEl.appendChild(button);
+      });
+      musicStatusEl.textContent = MUSIC_PLAYLIST[currentTrack]?.title || "Плейлист пуст";
+    }
+
+    function playTrack(index, autoplay = true) {
+      if (!MUSIC_PLAYLIST.length) return;
+      currentTrack = (index + MUSIC_PLAYLIST.length) % MUSIC_PLAYLIST.length;
+      bgAudio.src = MUSIC_PLAYLIST[currentTrack].src;
+      renderPlaylist();
+      playlistStarted = true;
+      musicPlayBtn.textContent = "Ⅱ";
+      if (autoplay && !isMuted) {
+        bgAudio.play().catch(() => {
+          musicPlayBtn.textContent = "▶";
+          musicStatusEl.textContent = "Не найден файл: " + MUSIC_PLAYLIST[currentTrack].src;
+        });
+      }
+    }
+
+    function togglePlaylistPlayback() {
+      if (bgAudio.paused) {
+        if (!bgAudio.src) playTrack(currentTrack, true);
+        else bgAudio.play().catch(() => {});
+        musicPlayBtn.textContent = "Ⅱ";
+      } else {
+        bgAudio.pause();
+        musicPlayBtn.textContent = "▶";
+      }
+    }
+
+    document.getElementById("music-prev").addEventListener("click", () => playTrack(currentTrack - 1));
+    document.getElementById("music-next").addEventListener("click", () => playTrack(currentTrack + 1));
+    musicPlayBtn.addEventListener("click", togglePlaylistPlayback);
+    bgAudio.addEventListener("ended", () => playTrack(currentTrack + 1));
+    renderPlaylist();
+
+    function updateSoundIcon() {
+      soundOnIcon.style.display = isMuted ? "none" : "block";
+      soundOffIcon.style.display = isMuted ? "block" : "none";
+    }
+
+    function startFallbackSynth() {
+      if (usingFallbackSynth) return;
+      usingFallbackSynth = true;
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return;
+      audioCtx = new AudioContextClass();
+
+      const notes = [261.63, 329.63, 392.0, 523.25, 392.0, 329.63];
+      let step = 0;
+
+      const playNote = () => {
+        if (isMuted || !audioCtx) return;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "triangle";
+        osc.frequency.value = notes[step % notes.length];
+        step++;
+
+        const now = audioCtx.currentTime;
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(0.025, now + 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.45);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.48);
+      };
+
+      playNote();
+      synthTimer = setInterval(playNote, 480);
+    }
+
+    function startMusic() {
+      if (isMuted) return;
+      if (!playlistStarted) playTrack(currentTrack, true);
+      else bgAudio.play().catch(() => {});
+    }
+
+    bgAudio.addEventListener("error", () => {
+      musicPlayBtn.textContent = "▶";
+      musicStatusEl.textContent = "Проверь MP3-файл";
+    });
+
+    audioToggle.addEventListener("click", () => {
+      isMuted = !isMuted;
+      updateSoundIcon();
+      if (isMuted) {
+        bgAudio.pause();
+        musicPlayBtn.textContent = "▶";
+        if (audioCtx && audioCtx.state === "running") {
+          audioCtx.suspend();
+        }
+      } else {
+        if (usingFallbackSynth && audioCtx) {
+          audioCtx.resume();
+          if (!synthTimer) startFallbackSynth();
+        } else {
+          startMusic();
+          musicPlayBtn.textContent = "Ⅱ";
+        }
+      }
+    });
+
+    // --- ЭКРАН ВХОДА ---
+    const enterScreen = document.getElementById("enter-screen");
+    enterScreen.addEventListener("click", () => {
+      enterScreen.classList.add("hidden");
+      startMusic();
+    });
+
+    // --- 3D НАКЛОН КАРТОЧКИ ---
+    const profileCard = document.getElementById("profile-card");
+    window.addEventListener("mousemove", (e) => {
+      const nx = (e.clientX / window.innerWidth - 0.5) * 2;
+      const ny = (e.clientY / window.innerHeight - 0.5) * 2;
+      profileCard.style.transform = `rotateY(${nx * 6}deg) rotateX(${-ny * 6}deg)`;
+    });
+
+    window.addEventListener("mouseleave", () => {
+      profileCard.style.transform = "rotateY(0deg) rotateX(0deg)";
+    });
+
+    // --- ТОСТ И КОПИРОВАНИЕ ---
+    const toastEl = document.getElementById("toast");
+    let toastTimer = null;
+
+    function showToast(text) {
+      toastEl.textContent = text;
+      toastEl.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toastEl.classList.remove("show");
+      }, 1800);
+    }
+
+    function copyText(text, label) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(label)).catch(() => showToast(text));
+      } else {
+        showToast(text);
+      }
+    }
+
+    document.getElementById("dc-btn").addEventListener("click", () => {
+      copyText(DISCORD_TAG, `Discord скопирован: ${DISCORD_TAG}`);
+    });
+
+    // --- МОДАЛКА TELEGRAM QR ---
+    const tgModal = document.getElementById("tg-modal");
+    const qrCanvas = document.getElementById("qr-canvas");
+
+    function drawDecorativeQr() {
+      const ctx = qrCanvas.getContext("2d");
+      const size = qrCanvas.width;
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, size, size);
+
+      const cells = 21;
+      const pad = 16;
+      const cellSize = (size - pad * 2) / cells;
+      ctx.fillStyle = "#11131a";
+
+      const isFinder = (r, c) =>
+        (r < 7 && c < 7) ||
+        (r < 7 && c >= cells - 7) ||
+        (r >= cells - 7 && c < 7);
+
+      const drawFinder = (startR, startC) => {
+        for (let r = 0; r < 7; r++) {
+          for (let c = 0; c < 7; c++) {
+            const border = r === 0 || r === 6 || c === 0 || c === 6;
+            const center = r >= 2 && r <= 4 && c >= 2 && c <= 4;
+            if (border || center) {
+              ctx.fillRect(pad + (startC + c) * cellSize, pad + (startR + r) * cellSize, cellSize + 0.4, cellSize + 0.4);
+            }
+          }
+        }
+      };
+
+      drawFinder(0, 0);
+      drawFinder(0, cells - 7);
+      drawFinder(cells - 7, 0);
+
+      let seed = 906571033;
+      for (let r = 0; r < cells; r++) {
+        for (let c = 0; c < cells; c++) {
+          if (isFinder(r, c)) continue;
+          seed = (seed * 1664525 + 1013904223) >>> 0;
+          if ((seed >>> 29) % 2 === 0) {
+            ctx.fillRect(pad + c * cellSize + 1, pad + r * cellSize + 1, cellSize - 2, cellSize - 2);
+          }
+        }
+      }
+
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(size / 2, size / 2, 22, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#0088cc";
+      ctx.beginPath();
+      ctx.arc(size / 2, size / 2, 18, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.moveTo(size / 2 - 7, size / 2);
+      ctx.lineTo(size / 2 + 7, size / 2 - 6);
+      ctx.lineTo(size / 2 + 3, size / 2 + 7);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    drawDecorativeQr();
+
+    document.getElementById("tg-btn").addEventListener("click", () => {
+      tgModal.classList.add("open");
+    });
+
+    document.getElementById("close-modal-btn").addEventListener("click", () => {
+      tgModal.classList.remove("open");
+    });
+
+    tgModal.addEventListener("click", (e) => {
+      if (e.target === tgModal) tgModal.classList.remove("open");
+    });
+
+    document.getElementById("copy-phone-btn").addEventListener("click", () => {
+      copyText(TG_PHONE, `Номер скопирован: ${TG_PHONE}`);
+    });
+
+    // --- СЧЁТЧИК ПРОСМОТРОВ ---
+    const viewsEl = document.getElementById("view-count");
+    const savedViews = Number(localStorage.getItem("stickman_bio_views") || "148") + 1;
+    localStorage.setItem("stickman_bio_views", String(savedViews));
+    viewsEl.textContent = String(savedViews);
+
+  </script>
+</body>
+</html>
