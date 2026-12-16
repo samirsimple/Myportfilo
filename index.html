@@ -147,6 +147,20 @@
       letter-spacing: .04em;
       color: #cbd5e1;
     }
+    .music-head-left { display: flex; align-items: center; gap: 7px; min-width: 0; }
+    .music-collapse {
+      width: 25px; height: 25px; flex: 0 0 25px;
+      display: grid; place-items: center;
+      border: 1px solid rgba(255,255,255,.12); border-radius: 7px;
+      background: rgba(255,255,255,.06); color: #e9d5ff;
+      cursor: pointer; font-size: 13px; transition: background .2s ease;
+    }
+    .music-collapse:hover { background: rgba(139,92,246,.2); }
+    .music-panel.collapsed { width: 190px; padding: 9px 10px; }
+    .music-panel.collapsed .music-head { margin-bottom: 0; }
+    .music-panel.collapsed .music-controls,
+    .music-panel.collapsed .music-tracklist { display: none; }
+    .music-panel.collapsed .music-status { max-width: 76px; }
     .music-controls { display: flex; gap: 7px; margin-bottom: 10px; }
     .music-controls button, .music-track {
       border: 1px solid rgba(255,255,255,.1);
@@ -207,6 +221,7 @@
     .music-status { font-size: 10px; color: #94a3b8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     @media (max-width: 480px) {
       .music-panel { left: 12px; top: 64px; width: min(245px, calc(100vw - 24px)); }
+      .music-panel.collapsed { width: min(190px, calc(100vw - 24px)); }
       .audio-btn { left: 12px; top: 12px; }
     }
 
@@ -445,9 +460,13 @@
   </button>
 
 
-  <section class="music-panel" aria-label="Музыкальный плейлист">
+  <section class="music-panel" id="music-panel" aria-label="Музыкальный плейлист">
     <div class="music-head">
-      <span>♫ PLAYLIST</span>
+      <div class="music-head-left">
+        <button class="music-collapse" id="music-collapse" type="button"
+          aria-label="Свернуть плейлист" aria-expanded="true" title="Свернуть плейлист">⌃</button>
+        <span>♫ PLAYLIST</span>
+      </div>
       <span class="music-status" id="music-status">Трек 1</span>
     </div>
     <div class="music-controls">
@@ -665,6 +684,25 @@
     musicPlayBtn.addEventListener("click", togglePlaylistPlayback);
     bgAudio.addEventListener("ended", () => playTrack(currentTrack + 1));
     renderPlaylist();
+
+    const musicPanel = document.getElementById("music-panel");
+    const musicCollapseBtn = document.getElementById("music-collapse");
+
+    function setPlaylistCollapsed(collapsed) {
+      musicPanel.classList.toggle("collapsed", collapsed);
+      musicCollapseBtn.textContent = collapsed ? "⌄" : "⌃";
+      musicCollapseBtn.setAttribute("aria-expanded", String(!collapsed));
+      musicCollapseBtn.setAttribute("aria-label", collapsed ? "Развернуть плейлист" : "Свернуть плейлист");
+      musicCollapseBtn.title = collapsed ? "Развернуть плейлист" : "Свернуть плейлист";
+    }
+
+    musicCollapseBtn.addEventListener("click", () => {
+      setPlaylistCollapsed(!musicPanel.classList.contains("collapsed"));
+    });
+
+    if (window.matchMedia("(max-width: 480px)").matches) {
+      setPlaylistCollapsed(true);
+    }
 
     function updateSoundIcon() {
       soundOnIcon.style.display = isMuted ? "none" : "block";
